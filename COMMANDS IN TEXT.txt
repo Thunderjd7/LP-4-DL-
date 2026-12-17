@@ -1,0 +1,441 @@
+
+# ============================================================
+# PRACTICAL 1: FEED FORWARD NEURAL NETWORK USING KERAS
+# ============================================================
+
+# CELL 1: INSTALLATION
+!pip install tensorflow matplotlib numpy
+
+# CELL 2: IMPORT LIBRARIES
+import tensorflow as tf
+import numpy as np
+import matplotlib.pyplot as plt
+
+from tensorflow.keras.datasets import mnist
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Flatten
+from tensorflow.keras.optimizers import SGD
+
+# CELL 3: LOAD MNIST DATASET
+(x_train, y_train), (x_test, y_test) = mnist.load_data()
+
+print("Training Data:", x_train.shape)
+print("Testing Data:", x_test.shape)
+
+# CELL 4: PREPROCESS DATA
+x_train = x_train.astype('float32') / 255.0
+x_test = x_test.astype('float32') / 255.0
+
+# CELL 5: DISPLAY SAMPLE IMAGES
+plt.figure(figsize=(8, 4))
+for i in range(10):
+    plt.subplot(2, 5, i + 1)
+    plt.imshow(x_train[i], cmap='gray')
+    plt.title(y_train[i])
+    plt.axis('off')
+plt.show()
+
+# CELL 6: DEFINE NETWORK
+model = Sequential([
+    Flatten(input_shape=(28, 28)),
+    Dense(128, activation='relu'),
+    Dense(64, activation='relu'),
+    Dense(10, activation='softmax')
+])
+
+model.summary()
+
+# CELL 7: COMPILE MODEL
+model.compile(
+    optimizer=SGD(learning_rate=0.01),
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+# CELL 8: TRAIN MODEL
+history = model.fit(
+    x_train, y_train,
+    epochs=5,
+    batch_size=32,
+    validation_split=0.1
+)
+
+# CELL 9: EVALUATE MODEL
+test_loss, test_accuracy = model.evaluate(x_test, y_test)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy * 100, "%")
+
+# CELL 10: PLOT LOSS AND ACCURACY
+plt.figure(figsize=(12, 5))
+
+plt.subplot(1, 2, 1)
+plt.plot(history.history['loss'], label='Training Loss')
+plt.plot(history.history['val_loss'], label='Validation Loss')
+plt.title('Training Loss')
+plt.xlabel('Epochs')
+plt.ylabel('Loss')
+plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(history.history['accuracy'], label='Training Accuracy')
+plt.plot(history.history['val_accuracy'], label='Validation Accuracy')
+plt.title('Training Accuracy')
+plt.xlabel('Epochs')
+plt.ylabel('Accuracy')
+plt.legend()
+
+plt.tight_layout()
+plt.show()
+
+# CELL 11: PREDICTION
+predictions = model.predict(x_test[:10])
+
+for i in range(10):
+    print("Actual:", y_test[i],
+          "Predicted:", np.argmax(predictions[i]))
+
+
+# ============================================================
+# PRACTICAL 2: IMAGE CLASSIFICATION USING CNN
+# ============================================================
+
+# CELL 1: IMPORT LIBRARIES
+from tensorflow.keras.datasets import cifar10
+from tensorflow.keras.layers import Conv2D, MaxPooling2D
+
+# CELL 2: LOAD CIFAR-10 DATASET
+(x_train, y_train), (x_test, y_test) = cifar10.load_data()
+
+print("Training Data:", x_train.shape)
+print("Testing Data:", x_test.shape)
+
+# CELL 3: PREPROCESS DATA
+x_train = x_train.astype('float32') / 255.0
+x_test = x_test.astype('float32') / 255.0
+
+y_train = y_train.flatten()
+y_test = y_test.flatten()
+
+# CELL 4: DISPLAY SAMPLE IMAGES
+class_names = [
+    'Airplane', 'Automobile', 'Bird', 'Cat', 'Deer',
+    'Dog', 'Frog', 'Horse', 'Ship', 'Truck'
+]
+
+plt.figure(figsize=(10, 5))
+
+for i in range(10):
+    plt.subplot(2, 5, i + 1)
+    plt.imshow(x_train[i])
+    plt.title(class_names[y_train[i]])
+    plt.axis('off')
+
+plt.show()
+
+# CELL 5: DEFINE CNN MODEL
+model = Sequential([
+    Conv2D(32, (3, 3), activation='relu',
+           input_shape=(32, 32, 3)),
+    MaxPooling2D((2, 2)),
+
+    Conv2D(64, (3, 3), activation='relu'),
+    MaxPooling2D((2, 2)),
+
+    Flatten(),
+    Dense(128, activation='relu'),
+    Dense(10, activation='softmax')
+])
+
+model.summary()
+
+# CELL 6: COMPILE MODEL
+model.compile(
+    optimizer='adam',
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+# CELL 7: TRAIN MODEL
+history = model.fit(
+    x_train, y_train,
+    epochs=5,
+    batch_size=64,
+    validation_split=0.1
+)
+
+# CELL 8: EVALUATE MODEL
+test_loss, test_accuracy = model.evaluate(x_test, y_test)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy * 100, "%")
+
+# CELL 9: PLOT ACCURACY AND LOSS
+plt.figure(figsize=(12, 5))
+
+plt.subplot(1, 2, 1)
+plt.plot(history.history['accuracy'], label='Training Accuracy')
+plt.plot(history.history['val_accuracy'], label='Validation Accuracy')
+plt.title('Image Classification Accuracy')
+plt.xlabel('Epochs')
+plt.ylabel('Accuracy')
+plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(history.history['loss'], label='Training Loss')
+plt.plot(history.history['val_loss'], label='Validation Loss')
+plt.title('Image Classification Loss')
+plt.xlabel('Epochs')
+plt.ylabel('Loss')
+plt.legend()
+
+plt.tight_layout()
+plt.show()
+
+# CELL 10: PREDICT IMAGES
+predictions = model.predict(x_test[:10])
+
+for i in range(10):
+    predicted_class = np.argmax(predictions[i])
+    print("Actual:", class_names[y_test[i]])
+    print("Predicted:", class_names[predicted_class])
+
+
+# ============================================================
+# PRACTICAL 3: AUTOENCODER FOR ANOMALY DETECTION
+# ============================================================
+
+# CELL 1: IMPORT LIBRARIES
+from tensorflow.keras.models import Model
+from tensorflow.keras.layers import Input
+
+# CELL 2: LOAD MNIST DATASET
+(x_train, y_train), (x_test, y_test) = mnist.load_data()
+
+print("Training Data:", x_train.shape)
+print("Testing Data:", x_test.shape)
+
+# CELL 3: PREPROCESS DATA
+x_train = x_train.astype('float32') / 255.0
+x_test = x_test.astype('float32') / 255.0
+
+x_train = x_train.reshape(-1, 784)
+x_test = x_test.reshape(-1, 784)
+
+normal_train = x_train[y_train == 0]
+normal_test = x_test[y_test == 0]
+
+print("Normal Training Samples:", normal_train.shape)
+print("Normal Testing Samples:", normal_test.shape)
+
+# CELL 4: DEFINE ENCODER
+input_layer = Input(shape=(784,))
+
+encoded = Dense(128, activation='relu')(input_layer)
+encoded = Dense(32, activation='relu')(encoded)
+latent = Dense(16, activation='relu')(encoded)
+
+encoder = Model(input_layer, latent)
+
+# CELL 5: DEFINE DECODER
+decoder_input = Input(shape=(16,))
+
+decoded = Dense(32, activation='relu')(decoder_input)
+decoded = Dense(128, activation='relu')(decoded)
+output_layer = Dense(784, activation='sigmoid')(decoded)
+
+decoder = Model(decoder_input, output_layer)
+
+# CELL 6: BUILD AUTOENCODER
+autoencoder_input = Input(shape=(784,))
+
+encoded_output = encoder(autoencoder_input)
+decoded_output = decoder(encoded_output)
+
+autoencoder = Model(autoencoder_input, decoded_output)
+
+autoencoder.summary()
+
+# CELL 7: COMPILE MODEL
+autoencoder.compile(
+    optimizer='adam',
+    loss='mse',
+    metrics=['mae']
+)
+
+# CELL 8: TRAIN MODEL
+history = autoencoder.fit(
+    normal_train,
+    normal_train,
+    epochs=10,
+    batch_size=256,
+    validation_split=0.1,
+    shuffle=True
+)
+
+# CELL 9: EVALUATE MODEL
+test_loss, test_mae = autoencoder.evaluate(
+    normal_test, normal_test
+)
+
+print("Test Loss:", test_loss)
+print("Test MAE:", test_mae)
+
+# CELL 10: ANOMALY DETECTION
+reconstructed = autoencoder.predict(x_test)
+
+errors = np.mean(
+    np.square(x_test - reconstructed), axis=1
+)
+
+normal_reconstructed = autoencoder.predict(normal_train)
+
+normal_errors = np.mean(
+    np.square(normal_train - normal_reconstructed), axis=1
+)
+
+threshold = np.percentile(normal_errors, 95)
+
+predictions = errors > threshold
+
+print("Anomaly Threshold:", threshold)
+print("Detected Anomalies:", np.sum(predictions))
+
+# CELL 11: DISPLAY RECONSTRUCTED IMAGES
+plt.figure(figsize=(10, 5))
+
+for i in range(10):
+    plt.subplot(2, 5, i + 1)
+    plt.imshow(reconstructed[i].reshape(28, 28), cmap='gray')
+    plt.title("Reconstructed")
+    plt.axis('off')
+
+plt.tight_layout()
+plt.show()
+
+# CELL 12: PLOT ANOMALY DETECTION
+plt.figure(figsize=(8, 5))
+
+plt.hist(errors[y_test == 0], bins=30,
+         alpha=0.6, label='Normal')
+
+plt.hist(errors[y_test != 0], bins=30,
+         alpha=0.6, label='Anomaly')
+
+plt.axvline(threshold, linestyle='--', label='Threshold')
+
+plt.xlabel('Reconstruction Error')
+plt.ylabel('Number of Images')
+plt.title('Anomaly Detection')
+plt.legend()
+plt.show()
+
+
+# ============================================================
+# PRACTICAL 4: CONTINUOUS BAG OF WORDS (CBOW) MODEL
+# ============================================================
+
+# CELL 1: IMPORT LIBRARIES
+from tensorflow.keras.preprocessing.text import Tokenizer
+from tensorflow.keras.layers import Embedding, GlobalAveragePooling1D
+
+# CELL 2: LOAD TEXT DATASET
+file_path = "data.txt"
+
+with open(file_path, 'r', encoding='utf-8') as file:
+    text = file.read().lower()
+
+print("Dataset Loaded Successfully!")
+print(text[:500])
+
+# CELL 3: DATA PREPARATION
+tokenizer = Tokenizer()
+tokenizer.fit_on_texts([text])
+
+sequences = tokenizer.texts_to_sequences([text])[0]
+
+word_index = tokenizer.word_index
+vocab_size = len(word_index) + 1
+
+print("Vocabulary Size:", vocab_size)
+print("Total Words:", len(sequences))
+
+# CELL 4: GENERATE TRAINING DATA
+window_size = 2
+
+X = []
+y = []
+
+for i in range(window_size, len(sequences) - window_size):
+    context = sequences[i-2:i] + sequences[i+1:i+3]
+    target = sequences[i]
+
+    X.append(context)
+    y.append(target)
+
+X = np.array(X)
+y = np.array(y)
+
+print("Context Data Shape:", X.shape)
+print("Target Data Shape:", y.shape)
+
+# CELL 5: DEFINE CBOW MODEL
+model = Sequential([
+    Input(shape=(4,)),
+    Embedding(vocab_size, 50),
+    GlobalAveragePooling1D(),
+    Dense(64, activation='relu'),
+    Dense(vocab_size, activation='softmax')
+])
+
+model.summary()
+
+# CELL 6: COMPILE MODEL
+model.compile(
+    optimizer='adam',
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+# CELL 7: TRAIN CBOW MODEL
+history = model.fit(
+    X, y,
+    epochs=30,
+    batch_size=16,
+    verbose=1
+)
+
+# CELL 8: PREDICT TARGET WORD
+index_word = {v: k for k, v in word_index.items()}
+
+sample = X[0].reshape(1, -1)
+
+prediction = model.predict(sample, verbose=0)
+
+predicted_word = index_word[np.argmax(prediction)]
+
+context_words = [index_word[i] for i in X[0]]
+
+print("Context Words:", context_words)
+print("Predicted Target Word:", predicted_word)
+print("Actual Target Word:", index_word[y[0]])
+
+# CELL 9: PLOT TRAINING ACCURACY AND LOSS
+plt.figure(figsize=(12, 5))
+
+plt.subplot(1, 2, 1)
+plt.plot(history.history['accuracy'])
+plt.title('CBOW Training Accuracy')
+plt.xlabel('Epochs')
+plt.ylabel('Accuracy')
+
+plt.subplot(1, 2, 2)
+plt.plot(history.history['loss'])
+plt.title('CBOW Training Loss')
+plt.xlabel('Epochs')
+plt.ylabel('Loss')
+
+plt.tight_layout()
+plt.show()
+
+print("CBOW Model Implemented Successfully!")
